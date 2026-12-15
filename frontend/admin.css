@@ -363,3 +363,30 @@
 
 /* Изтриване на запис за пробна тренировка */
 .reg-table td.check-cell .reg-delete{display:flex;margin:8px auto 0;white-space:nowrap}
+
+/* График: тренировки и потвърждения от родителите */
+.attendance-block{max-width:960px;margin:0 0 24px}
+.att-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.att-head h3{margin:0 0 4px}
+.att-week{font-weight:800;color:#132019}
+.att-nav{display:flex;gap:8px;flex-wrap:wrap}
+.att-day{border-top:1px solid var(--line);padding:12px 0 4px}
+.att-day:first-child{border-top:0}
+.att-day h4{font-size:14px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.att-day.today h4::after{content:"днес";padding:1px 8px;border-radius:999px;background:var(--green);color:#fff;font-size:10px;font-weight:800}
+.att-day.empty h4{color:var(--muted);font-weight:600}
+.att-slot{display:grid;grid-template-columns:64px 1fr auto;gap:4px 14px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fbfcfb}
+.att-slot.past{opacity:.75}
+.att-time{font:800 16px Manrope,Inter,sans-serif}
+.att-group{font-weight:800}
+.att-group small{font-weight:600;color:var(--muted);margin-left:6px}
+.att-count{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:#eef3f0;color:#34443c;white-space:nowrap}
+.att-count.some{background:#e3f6ea;color:#16803c}
+.att-names{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px}
+.att-name{padding:3px 10px;border-radius:999px;background:#e3f6ea;color:#16803c;font-size:12px;font-weight:700}
+.att-name small{font-weight:600;color:#3d7a52;margin-left:4px}
+.att-none{grid-column:2/4;font-size:13px;color:var(--muted)}
+.att-missing{grid-column:2/4;font-size:12px;color:var(--muted)}
+.att-missing summary{cursor:pointer;font-weight:700}
+.att-missing p{margin:6px 0 0}
+@media(max-width:600px){.att-slot{grid-template-columns:52px 1fr}.att-count{grid-column:2}.att-names,.att-none,.att-missing{grid-column:1/3}}

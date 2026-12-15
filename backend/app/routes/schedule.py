@@ -5,23 +5,28 @@
         PATCH  /api/admin/schedule/<id>   промяна на слот
         DELETE /api/admin/schedule/<id>   изтриване на слот
 
+Потвърждения за тренировки (родителите потвърждават от портала):
+        GET    /api/admin/schedule/attendance?week=ГГГГ-ММ-ДД   седмицата (понеделник–неделя) с потвърдилите
+
 Групи без отбор (напр. „Вратари — големи“) — избират се като отборите:
         POST   /api/admin/schedule-groups        нова група
         PATCH  /api/admin/schedule-groups/<id>   преименуване
         DELETE /api/admin/schedule-groups/<id>   изтриване (маха я от слотовете и профилите на треньорите)
 """
 import re
+from datetime import date, timedelta
 
 from flask import Blueprint, jsonify, render_template, request
 from sqlalchemy.orm import selectinload
 
 from app import db
-from app.auth import check_admin
+from app.attendance_utils import drop_future_confirmations, local_now, week_attendance, week_start
+from app.auth import check_admin, current_user
 from app.models import TEAM_ACTIVE, Team, TrainingGroup, TrainingSlot
 from app.routes.news import DEFAULT_SHARE_IMAGE, _absolute
 from app.routes.teams import admin_dict
 from app.schedule_utils import DAY_NAMES, build_public_schedule, day_name, find_group_by_name, slot_label
-from app.team_utils import get_season_end_year, sort_key
+from app.team_utils import get_season_end_year, sort_key, u_label
 
 page_bp = Blueprint("schedule_page", __name__)
 admin_schedule_bp = Blueprint("admin_schedule", __name__)
@@ -229,6 +234,8 @@ def admin_update(slot_id):
     if errors:
         return jsonify({"ok": False, "errors": errors}), 400
 
+    if slot.weekday != day or slot.start_time != cleaned["time"]:
+        drop_future_confirmations(slot)  # родителите са потвърдили друг ден/час
     slot.weekday = day
     slot.start_time = cleaned["time"]
     slot.label = ""
@@ -246,6 +253,40 @@ def admin_delete(slot_id):
     db.session.delete(slot)
     db.session.commit()
     return jsonify({"ok": True})
+
+
+# --------------------------------------------------- потвърждения (седмица) ---
+@admin_schedule_bp.get("/admin/schedule/attendance")
+def admin_attendance():
+    """Тренировките от седмицата и кои деца са потвърдили. Главен админ и главен треньор виждат
+    всички групи; обикновен треньор — само групите на своите отбори."""
+    today = local_now().date()
+    raw = request.args.get("week", "")
+    try:
+        start = week_start(date.fromisoformat(raw)) if raw else week_start(today)
+    except ValueError:
+        return _error("Невалидна дата.")
+
+    user = current_user()
+    team_ids = None
+    if not (user.is_owner or user.is_head_coach):
+        profile = user.profile
+        team_ids = {t.id for t in profile.teams} if profile is not None else set()
+
+    season_end = get_season_end_year()
+    days = week_attendance(start, team_ids=team_ids, label_for=lambda t: u_label(t, season_end))
+    end = start + timedelta(days=6)
+    return jsonify({
+        "ok": True,
+        "week_start": start.isoformat(),
+        "week_end": end.isoformat(),
+        "week_text": f"{start.strftime('%d.%m')} – {end.strftime('%d.%m.%Y')}",
+        "is_current": start == week_start(today),
+        "prev_week": (start - timedelta(days=7)).isoformat(),
+        "next_week": (start + timedelta(days=7)).isoformat(),
+        "limited": team_ids is not None,
+        "days": days,
+    })
 
 
 # ------------------------------------------------- групи без отбор (вратари) ---

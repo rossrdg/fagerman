@@ -68,6 +68,21 @@
       </div>
     </form>
 
+    <!-- Потвърждения от родителите: кои групи тренират през седмицата и кои деца ще дойдат -->
+    <section id="attendance" class="gal-block attendance-block" aria-labelledby="attTitle">
+      <div class="att-head">
+        <div>
+          <h3 id="attTitle">Тренировки и потвърждения</h3>
+          <p class="user-hint">Родителите потвърждават от портала, че детето ще дойде. <span id="attWeek" class="att-week"></span></p>
+        </div>
+        <div class="att-nav">
+          <button id="attPrev" class="btn btn-outline btn-sm" type="button" aria-label="Предишна седмица">‹ Предишна</button>
+          <button id="attToday" class="btn btn-outline btn-sm" type="button">Тази седмица</button>
+          <button id="attNext" class="btn btn-outline btn-sm" type="button" aria-label="Следваща седмица">Следваща ›</button>
+        </div>
+      </div>
+      <div id="attList" aria-live="polite"><p class="user-hint">Зареждане...</p></div>
+    </section>
 
     <!-- Групи без отбор (напр. вратари) -->
     <section class="gal-block groups-block">
@@ -89,5 +104,6 @@
   </main>
 
   <script src="admin-schedule.js"></script>
+  <script src="admin-attendance.js"></script>
 </body>
 </html>
