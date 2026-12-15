@@ -92,3 +92,20 @@
 .announcement-card h2{font-size:19px;margin-bottom:4px}
 .announcement-meta{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--muted);margin:0 0 10px}
 .announcement-body{white-space:pre-line;font-size:15px;color:#24332b;margin:0}
+
+/* Тренировки на детето + бутон „Потвърди“ */
+.child-trainings{margin:4px 0 16px;border-top:1px solid var(--line);padding-top:12px}
+.child-trainings h3{font-size:15px;margin:0 0 4px}
+.child-trainings .hint{font-size:13px;color:var(--muted);margin:0 0 10px}
+.training-list{list-style:none;margin:0;padding:0}
+.training-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fbfcfb}
+.training-row.confirmed{background:#eefaf2;border-color:#b7e3c6}
+.training-when{font-size:15px}
+.training-when strong{font-weight:800}
+.training-when .muted{margin-left:6px;font-size:13px}
+.training-today{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--green);color:#fff;font-size:10px;font-weight:800;vertical-align:middle}
+.training-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.training-ok{font-size:13px;font-weight:800;color:#16803c;white-space:nowrap}
+.training-undo{background:none;border:0;padding:0;font:inherit;font-size:12px;color:var(--muted);text-decoration:underline;cursor:pointer}
+.training-error{font-size:12px;font-weight:700;color:#d93025;margin:4px 0 0}
+@media(max-width:520px){.training-row{flex-direction:column;align-items:flex-start}.training-actions{justify-content:flex-start}}

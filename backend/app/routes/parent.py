@@ -4,19 +4,21 @@
   POST /parent/logout
   GET  /parent/me               кой съм, трябва ли смяна на парола/съгласие, CSRF токен
   POST /parent/change-password  текуща + нова парола (+ съгласие при първия път)
-  GET  /parent/children         децата на родителя (без архивираните)
+  GET  /parent/children         децата на родителя (без архивираните) + следващите им тренировки
+  POST /parent/children/<id>/trainings   потвърждава/отменя тренировка {slot_id, date, confirmed}
 """
-from datetime import timedelta
+from datetime import date, timedelta
 
 from flask import Blueprint, jsonify, request
 
 from app import db
-from app.models import ParentAccount, Player, utcnow
+from app.attendance_utils import _all_slots, child_trainings, local_now, next_occurrence, team_slots
+from app.models import PLAYER_ACTIVE, ParentAccount, Player, TrainingConfirmation, TrainingSlot, utcnow
 from app.parent_auth import (
     current_parent, login_parent, logout_parent, parent_csrf_token, parent_pending, parent_required,
 )
 from app.documents_catalog import ensure_set, summary as docs_summary
-from app.player_utils import parent_child_dict
+from app.player_utils import parent_child_dict, player_team
 from app.team_utils import get_season_end_year, season_text
 
 parent_bp = Blueprint("parent", __name__)
@@ -121,10 +123,12 @@ def change_password():
     return jsonify(_me(parent))
 
 
-def _child_with_docs(player, season_end):
+def _child_with_docs(player, season_end, slots=None):
     data = parent_child_dict(player, season_end)
     card, docs = ensure_set(player, season_end)
     data["docs"] = docs_summary(card, docs)
+    team, _manual = player_team(player)
+    data["trainings"] = child_trainings(player, team, slots=slots)
     return data
 
 
@@ -135,10 +139,50 @@ def children():
     season_end = get_season_end_year()
     players = (Player.query.filter_by(parent_id=parent.id, archived=False)
                .order_by(Player.child_name).all())
-    children_data = [_child_with_docs(p, season_end) for p in players]
+    slots = _all_slots()
+    children_data = [_child_with_docs(p, season_end, slots) for p in players]
     db.session.commit()
     return jsonify({
         "ok": True,
         "season": season_text(season_end),
         "children": children_data,
     })
+
+
+@parent_bp.post("/parent/children/<int:player_id>/trainings")
+@parent_required
+def confirm_training(player_id):
+    """Потвърждава (confirmed=true) или отменя (false) следващата тренировка от слот."""
+    parent = current_parent()
+    player = db.session.get(Player, player_id)
+    if player is None or player.parent_id != parent.id or player.archived:
+        return _err("Детето не е намерено.", 404)
+    if player.status != PLAYER_ACTIVE:
+        return _err("Профилът на детето не е активен.", 400)
+
+    data = request.get_json(silent=True) or {}
+    slot_id, wanted = data.get("slot_id"), data.get("confirmed")
+    if isinstance(slot_id, bool) or not isinstance(slot_id, int) or not isinstance(wanted, bool):
+        return _err("Невалидна заявка.")
+    try:
+        on = date.fromisoformat(str(data.get("date") or ""))
+    except ValueError:
+        return _err("Невалидна дата.")
+
+    slot = db.session.get(TrainingSlot, slot_id)
+    team, _manual = player_team(player)
+    if slot is None or slot not in team_slots(team, [slot]):
+        return _err("Тази тренировка вече не е в графика на отбора. Презаредете страницата.", 409)
+    now = local_now()
+    if on != next_occurrence(slot, now):
+        if on < now.date() or on.isoweekday() == slot.weekday:
+            return _err("Тренировката вече започна — промяна не е възможна. Презаредете страницата.", 409)
+        return _err("Графикът е променен. Презаредете страницата.", 409)
+
+    existing = TrainingConfirmation.query.filter_by(player_id=player.id, slot_id=slot.id, training_date=on).first()
+    if wanted and existing is None:
+        db.session.add(TrainingConfirmation(player_id=player.id, slot_id=slot.id, training_date=on))
+    elif not wanted and existing is not None:
+        db.session.delete(existing)
+    db.session.commit()
+    return jsonify({"ok": True, "trainings": child_trainings(player, team, now=now)})

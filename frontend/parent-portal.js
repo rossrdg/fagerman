@@ -35,6 +35,8 @@ function childCard(c) {
     card.append(line);
   }
 
+  if (c.status === 'active') card.append(trainingsBlock(c));
+
   const links = el('div', 'child-links');
   const docs = el('a', 'btn btn-primary btn-sm', 'Картотекиране и документи');
   docs.href = `/parent-documents.html?child=${c.id}`;
@@ -49,6 +51,74 @@ function childCard(c) {
   }
   card.append(links);
   return card;
+}
+
+// Тренировките на детето: следващата от всеки слот на отбора + бутон „Потвърди“.
+function trainingsBlock(c) {
+  const block = el('div', 'child-trainings');
+  block.append(el('h3', '', 'Тренировки'));
+  const list = el('ul', 'training-list');
+  const error = el('p', 'training-error');
+  error.setAttribute('role', 'alert');
+
+  function draw(items) {
+    list.textContent = '';
+    if (!items.length) {
+      list.append(el('li', 'muted', c.team_label ? 'Все още няма въведен график за отбора.' : 'Графикът ще се появи, след като детето бъде разпределено в отбор.'));
+      return;
+    }
+    items.forEach(t => list.append(row(t)));
+  }
+
+  function row(t) {
+    const li = el('li', 'training-row' + (t.confirmed ? ' confirmed' : ''));
+    const when = el('div', 'training-when');
+    when.append(el('strong', '', `${t.day_name} ${t.time}`), el('span', 'muted', t.date_text));
+    if (t.is_today) when.append(el('span', 'training-today', 'днес'));
+    li.append(when);
+
+    const actions = el('div', 'training-actions');
+    if (t.confirmed) {
+      actions.append(el('span', 'training-ok', 'Потвърдено ✓'));
+      const undo = el('button', 'training-undo', 'Отмени');
+      undo.type = 'button';
+      undo.setAttribute('aria-label', `Отмени потвърждението за ${t.day_name} ${t.time}`);
+      undo.addEventListener('click', () => send(t, false, undo));
+      actions.append(undo);
+    } else {
+      const btn = el('button', 'btn btn-primary btn-sm', 'Потвърди');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', `Потвърди тренировката ${t.day_name} ${t.time}, ${t.date_text}`);
+      btn.addEventListener('click', () => send(t, true, btn));
+      actions.append(btn);
+    }
+    li.append(actions);
+    return li;
+  }
+
+  async function send(t, confirmed, button) {
+    button.disabled = true;
+    error.textContent = '';
+    try {
+      const { res, data } = await Parent.api(`/api/parent/children/${c.id}/trainings`, {
+        method: 'POST',
+        body: JSON.stringify({ slot_id: t.slot_id, date: t.date, confirmed })
+      });
+      if (!res.ok || !data.ok) { error.textContent = data.error || 'Неуспешно. Опитайте отново.'; button.disabled = false; return; }
+      c.trainings = data.trainings;
+      draw(c.trainings);
+    } catch (e) {
+      error.textContent = 'Няма връзка. Опитайте отново.';
+      button.disabled = false;
+    }
+  }
+
+  if ((c.trainings || []).length) {
+    block.append(el('p', 'hint', 'Потвърдете, че детето ще дойде — така треньорът знае кой го очаква. Можете да отмените до началото на тренировката.'));
+  }
+  block.append(list, error);
+  draw(c.trainings || []);
+  return block;
 }
 
 function messageCards(data) {

@@ -153,6 +153,7 @@ async function save() {
     const message = editingId ? 'Запазено ✓' : (data.slots.length > 1 ? `Добавени ${data.slots.length} слота ✓` : 'Добавен ✓');
     resetForm();
     await load();
+    if (window.Attendance) Attendance.reload();
     flash(message);
   } catch (err) {
     flash('Няма връзка със сървъра. Опитай пак.', true);
@@ -168,6 +169,7 @@ async function removeSlot(slot) {
     if (!res.ok || !data.ok) throw new Error(data.error || 'delete');
     if (editingId === slot.id) resetForm();
     await load();
+    if (window.Attendance) Attendance.reload();
     flash('Изтрит ✓');
   } catch (err) {
     flash('Неуспешно изтриване. Опитай пак.', true);

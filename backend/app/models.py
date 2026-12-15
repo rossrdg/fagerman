@@ -642,6 +642,22 @@ class Player(db.Model):
     team_override = db.relationship("Team", foreign_keys=[team_override_id])
 
 
+class TrainingConfirmation(db.Model):
+    """Родителят потвърждава, че детето ще дойде на конкретна тренировка (слот + дата)."""
+
+    __tablename__ = "training_confirmations"
+    __table_args__ = (db.UniqueConstraint("player_id", "slot_id", "training_date", name="uq_confirm_player_slot_date"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    player_id = db.Column(db.Integer, db.ForeignKey("players.id", ondelete="CASCADE"), nullable=False, index=True)
+    slot_id = db.Column(db.Integer, db.ForeignKey("training_slots.id", ondelete="CASCADE"), nullable=False, index=True)
+    training_date = db.Column(db.Date, nullable=False, index=True)
+    confirmed_at = db.Column(db.DateTime, default=utcnow)
+
+    player = db.relationship("Player", backref=db.backref("training_confirmations", cascade="all, delete-orphan"))
+    slot = db.relationship("TrainingSlot", backref=db.backref("confirmations", cascade="all, delete-orphan"))
+
+
 # ------------------------------------------------ документи за картотекиране ---
 DOC_WAITING = "waiting"    # чака (още не е изпратен)
 DOC_UPLOADED = "uploaded"  # качен, чака проверка
