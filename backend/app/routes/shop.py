@@ -7,7 +7,7 @@
         POST   /api/admin/shop/products/<id>/move    {"direction": "up" | "down"} — подредба
 
 Публично: GET /shop                 магазинът (артикули, избор на размер, количка в браузъра)
-          GET /privacy              политика за обработване на лични данни
+          GET /privacy              пренасочва към /privacy.html (политиката за поверителност)
           POST /api/shop/orders     изпращане на поръчка (записва се + два имейла: до клиента и до главния треньор)
 
 Админ — поръчки:
@@ -25,7 +25,7 @@
 
 Достъп до админ частта: главен админ и главен треньор. Обикновените треньори не виждат магазина.
 """
-from flask import Blueprint, Response, current_app, jsonify, render_template, request
+from flask import Blueprint, Response, current_app, jsonify, redirect, render_template, request
 
 from app import db
 from app.auth import check_admin, current_user
@@ -86,7 +86,8 @@ def shop_page():
 @page_bp.get("/privacy")
 @page_bp.get("/privacy/")
 def privacy_page():
-    return render_template("privacy_page.html", page_url=_absolute("/privacy"), image_url=_absolute(DEFAULT_SHARE_IMAGE))
+    # Една-единствена политика: privacy.html. Старият адрес /privacy пренасочва към нея.
+    return redirect("/privacy.html", code=301)
 
 
 @shop_api_bp.post("/shop/orders")
@@ -97,7 +98,7 @@ def submit_order():
         # Скритото поле „website“ го попълват само ботове: правим се, че е минало, без да записваме.
         return jsonify({"ok": True, "order": {"number": "000000-000", "total": 0}}), 201
     if rate_limited(request.remote_addr or "?"):
-        return _error("Изпратени са твърде много поръчки. Опитайте пак след няколко минути.", 429)
+        return _error("Изпратени са твърде много заявки. Опитайте пак след няколко минути.", 429)
 
     customer, lines, errors, item_error = validate_order(payload)
     if errors:

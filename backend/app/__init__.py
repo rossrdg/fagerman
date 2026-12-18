@@ -50,6 +50,16 @@ def _add_missing_team_columns():
             conn.execute(text("ALTER TABLE teams ADD COLUMN photo_name VARCHAR(20)"))
 
 
+def _add_missing_order_columns():
+    """Поръчките са създадени преди колоната за версията на условията на магазина."""
+    from sqlalchemy import inspect, text
+
+    existing = {c["name"] for c in inspect(db.engine).get_columns("orders")}
+    if "terms_version" not in existing:
+        with db.engine.begin() as conn:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN terms_version VARCHAR(20) NOT NULL DEFAULT ''"))
+
+
 def _make_album_team_optional():
     """Общите албуми нямат отбор (albums.team_id е NULL). db.create_all() не сваля NOT NULL от
     съществуваща таблица, затова колоната се преправя тук. Данните се запазват."""
@@ -197,6 +207,7 @@ def create_app(config_object="config.Config"):
         _add_missing_registration_columns()
         _add_missing_announcement_columns()
         _add_missing_team_columns()
+        _add_missing_order_columns()
         _make_album_team_optional()
         from app.schedule_utils import migrate_label_slots_to_groups
 

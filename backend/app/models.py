@@ -519,6 +519,7 @@ class Order(db.Model):
     address = db.Column(db.String(300), nullable=False, default="", server_default="")
     total_cents = db.Column(db.Integer, nullable=False, default=0)
     consent_at = db.Column(db.DateTime, nullable=False, default=utcnow)  # кога е потвърдена политиката за лични данни
+    terms_version = db.Column(db.String(20), nullable=False, default="", server_default="")  # версия на приетите условия на магазина ("" = преди условията)
     coach_notified = db.Column(db.Boolean, nullable=True)     # null = още не е пробвано, False = не е изпратен
     customer_notified = db.Column(db.Boolean, nullable=True)
     admin_note = db.Column(db.Text, nullable=False, default="", server_default="")
@@ -536,6 +537,7 @@ class Order(db.Model):
             "customer_name": self.customer_name, "email": self.email, "phone": self.phone,
             "delivery": self.delivery, "address": self.address, "total": euros(self.total_cents),
             "consent_at": self.consent_at.isoformat() if self.consent_at else None,
+            "terms_version": self.terms_version or "",
             "coach_notified": self.coach_notified, "customer_notified": self.customer_notified,
             "admin_note": self.admin_note,
             "created_at": self.created_at.isoformat() if self.created_at else None,
