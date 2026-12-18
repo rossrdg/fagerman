@@ -114,7 +114,10 @@
       mid.appendChild(el('div', 'cart-line-name', p.name));
       var g = groupOf(p, l.size).group;
       mid.appendChild(el('div', 'cart-line-meta', p.one_size ? 'Един размер' : 'Размер ' + l.size + ' (' + g.label.toLowerCase() + ')'));
-      if (isPersonal(l)) mid.appendChild(el('div', 'cart-line-pers', 'Персонализация: ' + persText(l) + ' (+' + eur(persFee(p)) + ' €)'));
+      if (isPersonal(l)) {
+        mid.appendChild(el('div', 'cart-line-pers', 'Персонализация: ' + persText(l) + ' (+' + eur(persFee(p)) + ' €)'));
+        mid.appendChild(el('div', 'cart-line-pers-warn', 'Не подлежи на връщане или замяна на размер, освен при дефект.'));
+      }
       var qty = el('div', 'cart-qty');
       var minus = el('button', '', '−'); minus.type = 'button'; minus.setAttribute('aria-label', 'Намали броя');
       minus.addEventListener('click', function () { changeQty(index, -1); });
@@ -274,7 +277,7 @@
 
   // ------------------------------------------------------ поръчка ---
   var views = { cart: $('viewCart'), checkout: $('viewCheckout'), done: $('viewDone') };
-  var titles = { cart: 'Количка', checkout: 'Данни за поръчката', done: 'Благодарим!' };
+  var titles = { cart: 'Количка', checkout: 'Данни за заявката', done: 'Благодарим!' };
   var form = $('viewCheckout');
   var submitBtn = $('orderSubmit');
   var submitting = false;
@@ -319,7 +322,7 @@
       box.appendChild(line);
     });
     var total = el('div', 'os-total');
-    total.appendChild(el('span', '', 'Общо (ориентировъчно)'));
+    total.appendChild(el('span', '', 'Сума за артикулите (без доставката)'));
     total.appendChild(el('span', '', eur(cartTotal()) + ' €'));
     box.appendChild(total);
   }
@@ -355,16 +358,17 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (submitting || !cart.length) return;
+    var terms = $('o-terms').checked;
     var consent = $('o-consent').checked;
-    if (!consent) {
-      showOrderErrors({ consent: 'Моля, потвърдете, че сте запознат/а с Политиката за обработване на лични данни.' });
-      return;
-    }
+    var missing = {};
+    if (!terms) missing.terms = 'Моля, приемете Общите условия за онлайн магазин.';
+    if (!consent) missing.consent = 'Моля, потвърдете, че сте запознат/а с Политиката за поверителност.';
+    if (!terms || !consent) { showOrderErrors(missing); return; }
     var payload = {
       customer: {
         name: $('o-name').value, email: $('o-email').value, phone: $('o-phone').value,
         delivery: form.querySelector('input[name="delivery"]:checked').value,
-        address: $('o-address').value, consent: consent
+        address: $('o-address').value, terms: terms, consent: consent
       },
       items: cart.map(function (l) {
         var item = { id: l.id, size: l.size, qty: l.qty };
@@ -389,10 +393,10 @@
           return;
         }
         if (r.data.errors) showOrderErrors(r.data.errors);
-        else $('orderError').textContent = r.data.error || 'Поръчката не беше изпратена. Опитайте пак.';
+        else $('orderError').textContent = r.data.error || 'Заявката не беше изпратена. Опитайте пак.';
       })
       .catch(function () { $('orderError').textContent = 'Няма връзка със сървъра. Опитайте пак след малко.'; })
-      .then(function () { submitting = false; submitBtn.disabled = false; submitBtn.firstChild.textContent = 'Изпрати поръчка '; });
+      .then(function () { submitting = false; submitBtn.disabled = false; submitBtn.firstChild.textContent = 'Изпрати заявка '; });
   });
 
   // ------------------------------------------------------------ старт ---

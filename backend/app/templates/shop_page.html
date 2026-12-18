@@ -1,7 +1,7 @@
 {% extends "news_base.html" %}
 {% block head %}
   <title>Магазин | Футболна Академия Герман</title>
-  <meta name="description" content="Магазин на Футболна Академия Герман — екипи, якета, горнища, шапки и аксесоари. Избери артикул и размер, а главният треньор ще се свърже с теб за поръчката.">
+  <meta name="description" content="Магазин на Футболна Академия Герман — екипи, якета, горнища, шапки и аксесоари. Избери артикул и размер и изпрати заявка — ще се свържем с теб по телефона, за да я потвърдим.">
   <link rel="canonical" href="{{ page_url }}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Футболна Академия Герман">
@@ -17,7 +17,7 @@
     <section class="container shop-head">
       <div class="eyebrow green">ФУТБОЛНА АКАДЕМИЯ ГЕРМАН</div>
       <h1>Магазин</h1>
-      <p class="team-lead">Екипи и аксесоари на академията. Избери артикули и размери, а главният треньор ще се свърже с теб по телефона, за да уточните поръчката и плащането.</p>
+      <p class="team-lead">Екипи и аксесоари на академията. Избери артикули и размери и изпрати заявка. Ще се свържем с теб по телефона, за да потвърдим артикулите, доставката и крайната сума.</p>
     </section>
 
     <section class="container shop-wrap">
@@ -36,7 +36,7 @@
         </button>
         {% endfor %}
       </div>
-      <p class="shop-note">Цените са в евро. Това е заявка за поръчка, а не онлайн плащане — окончателната сума и начинът на плащане се уточняват по телефона.</p>
+      <p class="shop-note">Цените са в евро и са крайни. Сдружението не е регистрирано по ЗДДС и ДДС не се начислява. Доставката не е включена — цената ѝ се съобщава по телефона. Плащането е с наложен платеж или на място в академията, без онлайн плащане. Вижте <a href="/shop-terms.html">Общите условия за онлайн магазин</a>.</p>
       {% else %}
       <p class="shop-empty">Магазинът ще бъде зареден скоро.</p>
       {% endif %}
@@ -59,6 +59,7 @@
           <div id="pmGroups" class="pm-groups"></div>
           <div class="pm-pers" id="pmPers" hidden>
             <label class="of-check pm-pers-toggle"><input type="checkbox" id="pmPersOn"><span>Добави име и номер <b id="pmPersFee"></b></span></label>
+            <p class="pm-pers-warn" id="pmPersWarn"><strong>Внимание:</strong> артикул с име и/или номер се изработва по поръчка и не може да бъде върнат или заменен за друг размер, освен при дефект.</p>
             <div class="pm-pers-fields" id="pmPersFields" hidden>
               <div class="of-field"><label for="pmPersName">Име върху тениската</label>
                 <input id="pmPersName" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="напр. LOZANOV">
@@ -83,13 +84,13 @@
         <div class="cart-view" id="viewCart">
           <div class="cart-items" id="cartItems"></div>
           <div class="cart-foot">
-            <div class="cart-total"><span>Общо (ориентировъчно)</span><strong id="cartTotal">0 €</strong></div>
-            <button class="btn btn-primary btn-large" id="cartCheckout" type="button" disabled>Поръчай <span>↗</span></button>
-            <p class="cart-hint">Не се плаща онлайн. След поръчката ще се свържем с теб по телефона за потвърждение и плащане.</p>
+            <div class="cart-total"><span>Сума за артикулите</span><strong id="cartTotal">0 €</strong></div>
+            <button class="btn btn-primary btn-large" id="cartCheckout" type="button" disabled>Продължи <span>↗</span></button>
+            <p class="cart-hint">Без доставката. Не се плаща онлайн — след заявката ще се свържем с теб по телефона, за да потвърдим доставката и крайната сума.</p>
           </div>
         </div>
 
-        <!-- 2. Данни за поръчката -->
+        <!-- 2. Данни за заявката -->
         <form class="cart-view order-form" id="viewCheckout" novalidate hidden>
           <div class="cart-items">
             <button class="back-link" id="backToCart" type="button">← Назад към количката</button>
@@ -108,22 +109,25 @@
             <fieldset class="of-delivery">
               <legend>Получаване</legend>
               <label class="of-radio"><input type="radio" name="delivery" value="pickup" checked><span>Ще взема от академията</span></label>
-              <label class="of-radio"><input type="radio" name="delivery" value="delivery"><span>Доставка до адрес</span></label>
+              <label class="of-radio"><input type="radio" name="delivery" value="delivery"><span>Доставка с куриер (до адрес или офис)</span></label>
               <div class="of-error" data-error-for="delivery"></div>
             </fieldset>
-            <div class="of-field" id="addressField" hidden><label for="o-address">Адрес за доставка</label>
+            <div class="of-field" id="addressField" hidden><label for="o-address">Адрес или офис на куриер</label>
               <textarea id="o-address" name="address" rows="3" maxlength="300" autocomplete="street-address"></textarea>
               <div class="of-hint">По желание — ако не го попълните, ще го уточним по телефона.</div>
               <div class="of-error" data-error-for="address"></div></div>
 
-            <label class="of-check"><input id="o-consent" type="checkbox" name="consent"><span>Запознат/а съм с <a href="/privacy.html" target="_blank" rel="noopener">Политиката за обработване на лични данни</a>. *</span></label>
+            <label class="of-check"><input id="o-terms" type="checkbox" name="terms"><span>Приемам <a href="/shop-terms.html" target="_blank" rel="noopener">Общите условия за онлайн магазин</a>. *</span></label>
+            <div class="of-error" data-error-for="terms"></div>
+            <label class="of-check"><input id="o-consent" type="checkbox" name="consent"><span>Запознат/а съм с <a href="/privacy.html" target="_blank" rel="noopener">Политиката за поверителност</a>. *</span></label>
             <div class="of-error" data-error-for="consent"></div>
 
             <div class="of-trap" aria-hidden="true"><label>Не попълвайте това поле<input id="o-website" name="website" tabindex="-1" autocomplete="off"></label></div>
             <div class="of-error of-general" id="orderError" role="alert"></div>
           </div>
           <div class="cart-foot">
-            <button class="btn btn-primary btn-large" id="orderSubmit" type="submit">Изпрати поръчка <span>↗</span></button>
+            <button class="btn btn-primary btn-large" id="orderSubmit" type="submit">Изпрати заявка <span>↗</span></button>
+            <p class="cart-hint">Крайната сума с доставката се потвърждава по телефона. Заявката не те задължава да платиш.</p>
           </div>
         </form>
 
@@ -131,9 +135,9 @@
         <div class="cart-view order-done" id="viewDone" hidden>
           <div class="cart-items">
             <div class="done-mark" aria-hidden="true">✓</div>
-            <h3>Поръчката е изпратена</h3>
-            <p class="done-number">Номер на поръчката: <strong id="doneNumber"></strong></p>
-            <p>Изпратихме ти имейл с потвърждение, че сме я получили. Скоро ще ти се обадим по телефона, за да потвърдим поръчката и да уточним начина на плащане.</p>
+            <h3>Заявката е изпратена</h3>
+            <p class="done-number">Номер на заявката: <strong id="doneNumber"></strong></p>
+            <p>Изпратихме ти имейл, че сме я получили. Скоро ще ти се обадим по телефона, за да потвърдим артикулите, доставката и крайната сума. Поръчката е сключена едва след това потвърждение.</p>
             <p class="cart-hint">Ако не виждаш имейла, провери и папка „Спам“.</p>
           </div>
           <div class="cart-foot"><button class="btn btn-primary btn-large" id="doneClose" type="button">Затвори</button></div>

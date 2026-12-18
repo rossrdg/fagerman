@@ -8,7 +8,7 @@ import threading
 import time
 from datetime import datetime
 
-from flask import current_app
+from flask import current_app, has_request_context, request
 from sqlalchemy.exc import IntegrityError
 
 from app import db
@@ -22,6 +22,10 @@ MAX_QTY = 10
 MAX_PERSONAL_NAME = 14
 PERSONAL_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]*$")  # латиница: започва с буква, после букви, интервал, . ' -
 CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+
+# Версията на Общите условия за онлайн магазин (frontend/shop-terms.html). Записва се към всяка
+# заявка, за да се знае кои условия е приел купувачът. Сменете я при всяка промяна на текста.
+SHOP_TERMS_VERSION = "2026-12-18"
 
 
 def _clean(value, limit):
@@ -119,8 +123,11 @@ def validate_order(payload):
             errors["address"] = "Адресът е твърде дълъг (до 300 знака)."
     customer["address"] = address
 
+    if data.get("terms") is not True:
+        errors["terms"] = "Трябва да приемете Общите условия за онлайн магазин."
     if data.get("consent") is not True:
-        errors["consent"] = "Трябва да сте запознат/а с Политиката за обработване на лични данни."
+        errors["consent"] = "Трябва да сте запознат/а с Политиката за поверителност."
+    customer["terms_version"] = SHOP_TERMS_VERSION
 
     raw = payload.get("items")
     if not isinstance(raw, list) or not raw:
@@ -189,7 +196,7 @@ def create_order(customer, lines):
         order = Order(
             number=f"{prefix}-{max(used, default=0) + 1:03d}", customer_name=customer["name"], email=customer["email"],
             phone=customer["phone"], delivery=customer["delivery"], address=customer["address"],
-            total_cents=total, consent_at=utcnow(),
+            total_cents=total, consent_at=utcnow(), terms_version=customer.get("terms_version") or SHOP_TERMS_VERSION,
         )
         for l in lines:
             order.items.append(OrderItem(
@@ -222,39 +229,63 @@ def _item_line(item):
 
 def _delivery_text(order):
     if order.delivery == DELIVERY_ADDRESS:
-        return f"Доставка до адрес: {order.address}" if order.address else "Доставка до адрес (адресът ще бъде уточнен по телефона)"
+        return (f"Доставка с куриер (до адрес или офис): {order.address}" if order.address
+                else "Доставка с куриер (адресът или офисът ще бъдат уточнени по телефона)")
     return "Ще вземете поръчката от академията."
 
 
+def _site_url(path):
+    base = current_app.config.get("SITE_URL") or (request.url_root if has_request_context() else "") or "https://fa-german.eu"
+    return base.rstrip("/") + path
+
+
+def _has_personalization(order):
+    return any(i.personal_name or i.personal_number for i in order.items)
+
+
 def build_customer_email(order):
-    subject = f"Получихме поръчката Ви № {order.number} — Футболна Академия Герман"
+    subject = f"Получихме заявката Ви № {order.number} — Футболна Академия Герман"
+    personal_note = (
+        "Артикулите с име и/или номер се изработват по поръчка и за тях не се прилага правото на "
+        "отказ (връщане или замяна на размер), освен при дефект.\n\n"
+        if _has_personalization(order) else ""
+    )
     body = (
         f"Здравейте {order.customer_name},\n\n"
-        f"Получихме Вашата поръчка № {order.number}.\n\n"
-        "Поръчани артикули:\n" + "\n".join(_item_line(i) for i in order.items) + "\n\n"
-        f"Общо (ориентировъчно): {format_eur(order.total_cents)} €\n"
+        f"Получихме Вашата заявка № {order.number}.\n\n"
+        "Заявени артикули:\n" + "\n".join(_item_line(i) for i in order.items) + "\n\n"
+        f"Сума за артикулите: {format_eur(order.total_cents)} € (без доставката)\n"
         f"{_delivery_text(order)}\n\n"
-        f"Ще се свържем с Вас по телефона ({order.phone}), за да потвърдим поръчката и да уточним "
-        "начина на плащане. Цените са ориентировъчни до това потвърждение. Този имейл не е "
-        "потвърждение на поръчката.\n\n"
+        f"Ще се свържем с Вас по телефона ({order.phone}), за да потвърдим артикулите, начина на "
+        "получаване, цената на доставката и крайната сума. Договорът се сключва едва когато "
+        "потвърдите крайната сума по телефона. Дотогава заявката не Ви задължава да платите и "
+        "можете да се откажете без разходи. Този имейл не е потвърждение на поръчката.\n\n"
+        "Плащането е с наложен платеж при доставка с куриер или на място при взимане от академията. "
+        "Цените са крайни. Сдружението не е регистрирано по ЗДДС и ДДС не се начислява.\n\n"
+        + personal_note +
+        f"Общи условия за онлайн магазин: {_site_url('/shop-terms.html')}\n"
+        f"Формуляр за отказ от договор: {_site_url('/withdrawal-form.html')}\n\n"
         "Благодарим Ви!\n"
         "Футболна Академия Герман\n"
+        "info@fa-german.eu | +359 887 314 158\n"
     )
     return subject, body
 
 
 def build_coach_email(order):
-    subject = f"Нова поръчка № {order.number} — {order.customer_name}, {format_eur(order.total_cents)} €"
+    subject = f"Нова заявка № {order.number} — {order.customer_name}, {format_eur(order.total_cents)} €"
     body = (
-        f"Нова поръчка от магазина: № {order.number}\n\n"
+        f"Нова заявка от магазина: № {order.number}\n\n"
         "Клиент:\n"
         f"  Име: {order.customer_name}\n"
         f"  Телефон: {order.phone}\n"
         f"  Имейл: {order.email}\n"
         f"  {_delivery_text(order)}\n\n"
         "Артикули:\n" + "\n".join(_item_line(i) for i in order.items) + "\n\n"
-        f"Общо (ориентировъчно): {format_eur(order.total_cents)} €\n\n"
-        "Свържете се с клиента по телефона, за да потвърдите поръчката и да уточните плащането.\n"
+        f"Сума за артикулите: {format_eur(order.total_cents)} € (без доставката)\n\n"
+        "Свържете се с клиента по телефона и потвърдете: артикулите (прочетете името и номера при "
+        "персонализация), начина на получаване, цената на доставката и крайната сума. Договорът е "
+        "сключен едва когато клиентът потвърди крайната сума.\n"
         "(Можете да отговорите директно на този имейл — отговорът отива при клиента.)\n"
     )
     return subject, body

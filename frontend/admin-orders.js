@@ -228,6 +228,7 @@ function buildCard(o) {
     ? 'Доставка до адрес: ' + (o.address || '— не е посочен (да се уточни по телефона)')
     : 'Ще вземе от академията.'));
   right.appendChild(el('p', '', 'Съгласие за лични данни: ' + fmtDate(o.consent_at)));
+  right.appendChild(el('p', '', 'Условия на магазина: ' + (o.terms_version ? 'версия ' + o.terms_version : 'приети преди въвеждането им')));
   right.appendChild(el('h4', '', 'Имейли'));
   right.appendChild(mailRow(o, 'coach', 'До треньора:', o.coach_notified));
   right.appendChild(mailRow(o, 'customer', 'До клиента:', o.customer_notified));
