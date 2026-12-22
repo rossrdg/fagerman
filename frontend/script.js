@@ -149,8 +149,6 @@ async function loadSponsors(){
     section.hidden=false;
   }catch(err){/* секцията остава скрита */}
 }
-loadNews();
-loadSponsors();
 // ---- Снимка на главния треньор (от профила му в админа); без снимка остава placeholder-ът ----
 async function loadHeadCoach(){
   const box=document.querySelector('#headCoachPhoto');
@@ -166,8 +164,18 @@ async function loadHeadCoach(){
     if(placeholder)placeholder.replaceWith(img);else box.prepend(img);
   }catch(err){/* остава placeholder-ът */}
 }
-loadTeams();
-loadHeadCoach();
+// Отборите, новините и партньорите се зареждат след отваряне и избутват секциите надолу. Затова при
+// адрес с # (бутонът „Запиши се“ от друга страница, QR кодът) отиваме до мястото още веднъж накрая —
+// освен ако човекът вече сам е започнал да превърта.
+let userMoved=false;
+['wheel','touchstart','pointerdown','keydown'].forEach(type=>
+  window.addEventListener(type,()=>{userMoved=true},{once:true,passive:true}));
+function goToHash(){
+  if(userMoved||location.hash.length<2)return;
+  document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant',block:'start'});
+}
+Promise.allSettled([loadNews(),loadSponsors(),loadTeams(),loadHeadCoach()]).then(goToHash);
+window.addEventListener('load',goToHash,{once:true});
 
 const FIELD_LABELS={
   child:'Име на детето', age:'Възраст', parent:'Име на родител', phone:'Телефон', email:'Email'
