@@ -37,14 +37,6 @@
   </footer>
 
 {% block scripts %}{% endblock %}
-  <script>
-    // Отваря Facebook в малко прозорче; ако е блокирано, линкът работи нормално.
-    document.querySelectorAll('[data-fb-share]').forEach(function (a) {
-      a.addEventListener('click', function (e) {
-        var w = window.open(a.href, 'fbshare', 'width=640,height=560,noopener');
-        if (w) e.preventDefault();
-      });
-    });
-  </script>
+  <script src="/share.js"></script>
 </body>
 </html>

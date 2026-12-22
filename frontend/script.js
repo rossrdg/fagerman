@@ -66,13 +66,6 @@ async function loadNews(){
     grid.append(newsEl('p','news-empty','Новините не могат да се заредят в момента. Опитайте отново по-късно.'));
   }
 }
-// Facebook share: small popup; if it is blocked the link opens normally.
-document.addEventListener('click',e=>{
-  const a=e.target.closest('[data-fb-share]');
-  if(!a)return;
-  const w=window.open(a.href,'fbshare','width=640,height=560,noopener');
-  if(w)e.preventDefault();
-});
 // ---- Отбори: от /api/teams (U етикет + набор), подредени от най-малките към мъжете ----
 async function loadTeams(){
   const grid=document.querySelector('#teamGrid');
