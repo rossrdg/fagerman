@@ -67,6 +67,7 @@ python run.py                               # http://127.0.0.1:5000
 |------------|----------|
 | `SECRET_KEY` | дълъг случаен низ; **задължителен** в production (без него приложението не стартира) |
 | `SESSION_COOKIE_SECURE` | `1` при HTTPS (production) |
+| `SITE_NOINDEX` | `1` само на тестовия сайт — скрива го от търсачките; на истинския не се задава |
 | `SITE_URL` | публичният адрес (напр. `https://fa-german.eu`) — за абсолютни връзки и имейлите |
 | `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_SSL`, `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME`, `MAIL_REPLY_TO` | изходящ имейл (SMTP) |
 | `DOCS_KEY` | ключ за шифроване на документите за картотекиране; **задължителен** в production (генерира се с `Fernet.generate_key()`, виж `.env.example`) |

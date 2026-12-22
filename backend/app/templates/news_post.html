@@ -24,7 +24,7 @@
 {% if post %}
     <article class="article container">
       <header class="article-head">
-        <div class="eyebrow green">{{ post.category or 'НОВИНИ' }}</div>
+        <div class="eyebrow green">{{ (post.category or 'НОВИНИ')|upper }}</div>
         <h1>{{ post.title }}</h1>
         {% if date_bg %}<time datetime="{{ post.published_at.date().isoformat() }}">{{ date_bg }}</time>{% endif %}
       </header>

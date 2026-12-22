@@ -317,7 +317,7 @@ class CoachProfile(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("admin_users.id", ondelete="CASCADE"), nullable=False, unique=True)
     photo_name = db.Column(db.String(20), nullable=True)  # /uploads/<name>.jpg и <name>-800.jpg
-    bio = db.Column(db.String(600), nullable=False, default="")
+    bio = db.Column(db.String(1500), nullable=False, default="")
     show_on_site = db.Column(db.Boolean, nullable=False, default=True, server_default="1")
     updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
 

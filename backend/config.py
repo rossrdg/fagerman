@@ -38,6 +38,10 @@ class Config:
     # tags (og:url, og:image). Production: https://fa-german.eu
     SITE_URL = os.environ.get("SITE_URL", "")
 
+    # Тестов сайт: 1 = всяка страница казва на търсачките да не я показват (X-Robots-Tag).
+    # На истинския сайт НЕ се задава.
+    SITE_NOINDEX = _env_bool("SITE_NOINDEX", False)
+
     # Photos uploaded from the admin (resized JPEGs). Keep this folder out of git
     # and include it in backups. Production: ideally outside the project folder.
     UPLOAD_DIR = os.environ.get("UPLOAD_DIR", str(BASE_DIR / "uploads"))
