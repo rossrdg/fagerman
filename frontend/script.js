@@ -30,7 +30,7 @@ function newsCard(post,i){
   }else{media.textContent='FA'}
 
   const body=newsEl('div','news-body');
-  const meta=[post.category,newsDate(post.published_at)].filter(Boolean).join(' · ');
+  const meta=[(post.category||'').toUpperCase(),newsDate(post.published_at)].filter(Boolean).join(' · ');
   body.append(newsEl('span','',meta||'НОВИНИ'));
   const h3=newsEl('h3');const a=newsEl('a','',post.title);a.href=href;h3.append(a);body.append(h3);
   if(post.excerpt)body.append(newsEl('p','news-excerpt',post.excerpt));

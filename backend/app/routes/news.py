@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 from urllib.parse import quote
 
@@ -88,6 +88,7 @@ def news_list():
     items = []
     for post in posts:
         item = post.to_dict()
+        item["category"] = (post.category or "").upper()
         item["date"] = post.published_at.strftime("%d.%m.%Y") if post.published_at else ""
         item["share_url"] = ("https://www.facebook.com/sharer/sharer.php?u="
                              + quote(_absolute(item["url"]), safe=""))
@@ -139,6 +140,26 @@ def _unique_slug(title):
         slug = f"{base}-{n}"
         n += 1
     return slug
+
+
+def _apply_published_date(post, value, errors):
+    """Дата на публикуване от редактора ("YYYY-MM-DD"). Празно = днес при публикуване.
+    Ако датата не е сменена, часът на публикуване се запазва."""
+    if value in (None, ""):
+        post.published_at = None
+        return
+    try:
+        day = date.fromisoformat(value)
+    except (TypeError, ValueError):
+        errors["published_date"] = "Невалидна дата."
+        return
+    # +3 ч.: в България денят започва преди този по UTC.
+    if day > (datetime.now(timezone.utc) + timedelta(hours=3)).date():
+        errors["published_date"] = "Датата не може да е в бъдещето."
+    elif day.year < 2000:
+        errors["published_date"] = "Проверете годината."
+    elif post.published_at is None or post.published_at.date() != day:
+        post.published_at = datetime.combine(day, time(12, 0))
 
 
 def _apply(post, data, creating):
@@ -201,6 +222,9 @@ def _apply(post, data, creating):
             errors["youtube_url"] = "Невалиден YouTube линк."
         else:
             post.youtube_id = yt
+
+    if "published_date" in data:
+        _apply_published_date(post, data["published_date"], errors)
 
     if "status" in data:
         if data["status"] not in STATUSES:

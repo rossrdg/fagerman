@@ -182,6 +182,12 @@ def create_app(config_object="config.Config"):
     app.register_blueprint(uploads_bp, url_prefix="/api")  # POST /api/admin/uploads
     app.register_blueprint(files_bp)  # GET /uploads/<file>
 
+    if app.config["SITE_NOINDEX"]:
+        @app.after_request
+        def noindex(response):
+            response.headers["X-Robots-Tag"] = "noindex, nofollow"
+            return response
+
     @app.errorhandler(IntegrityError)
     def retry_after_race(_err):
         """Редовете за документи и такси се създават „при отваряне“ на страница. Ако две заявки го направят

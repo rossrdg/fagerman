@@ -36,7 +36,7 @@ from app.team_utils import cohort_text, get_season_end_year, sort_key, u_label
 admin_coaches_bp = Blueprint("admin_coaches", __name__)
 public_coaches_bp = Blueprint("public_coaches", __name__)
 
-MAX_BIO = 600
+MAX_BIO = 1500
 MIN_PASSWORD = 8
 USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,39}$")
 

@@ -161,12 +161,17 @@ function refreshButtons() {
   $('#editorTitle').textContent = current ? 'Редакция на статия' : 'Нова статия';
 }
 
+function setDate(post) {
+  form.elements.published_date.value = (post?.published_at || '').slice(0, 10);
+}
+
 function openEditor(post) {
   current = post;
   clearErrors();
   editorStatus.textContent = '';
   form.elements.title.value = post?.title || '';
   form.elements.category.value = post?.category || '';
+  setDate(post);
   setCover(post?.cover_image, post?.cover_thumb);
   form.elements.excerpt.value = post?.excerpt || '';
   form.elements.youtube_url.value = post?.youtube_url || '';
@@ -288,6 +293,7 @@ async function save(status) {
   const payload = {
     title: f.title.value,
     category: f.category.value,
+    published_date: f.published_date.value,
     cover_image: f.cover_image.value,
     excerpt: f.excerpt.value,
     youtube_url: f.youtube_url.value,
@@ -310,6 +316,7 @@ async function save(status) {
     refreshButtons();
     // Show what the server actually saved (e.g. cleaned-up text).
     setBodyHtml(current.body);
+    setDate(current);
     flash(editorStatus, current.status === 'published' ? 'Публикувана ✓' : 'Запазена като чернова ✓');
   } catch (err) {
     flash(editorStatus, 'Няма връзка със сървъра. Опитай пак.', true);
