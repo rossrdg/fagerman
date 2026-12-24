@@ -143,3 +143,11 @@ body.shop-locked{overflow:hidden}
   .cart-fab-text{display:none}
 }
 @media(prefers-reduced-motion:reduce){.shop-card,.shop-card-img img,.cart-fab,.shop-toast{transition:none;animation:none}}
+
+/* Гаранция и право на отказ под артикулите */
+.shop-rights{margin:34px 0 0;padding:24px;border:1px solid var(--line);border-radius:16px;max-width:720px;font-size:15px;color:#33433a}
+.shop-rights h2{margin:0 0 8px;font-size:20px}
+.shop-rights p{margin:0 0 18px}
+.shop-rights p:last-child{margin-bottom:0}
+.shop-rights p a:not(.btn){color:var(--green);text-decoration:underline}
+.guarantee-notice{display:block;width:100%;max-width:640px;height:auto;margin:0 0 24px}

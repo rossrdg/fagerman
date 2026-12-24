@@ -7,6 +7,8 @@ import re
 import threading
 import time
 from datetime import datetime
+from html.parser import HTMLParser
+from pathlib import Path
 
 from flask import current_app, has_request_context, request
 from sqlalchemy.exc import IntegrityError
@@ -25,7 +27,7 @@ CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
 
 # Версията на Общите условия за онлайн магазин (frontend/shop-terms.html). Записва се към всяка
 # заявка, за да се знае кои условия е приел купувачът. Сменете я при всяка промяна на текста.
-SHOP_TERMS_VERSION = "2026-12-23"
+SHOP_TERMS_VERSION = "2026-12-24"
 
 
 def _clean(value, limit):
@@ -261,11 +263,15 @@ def build_customer_email(order):
         "предложение и крайна сума. Договорът се сключва едва когато отговорите на него, че го "
         "приемате. Дотогава заявката не Ви задължава да платите и "
         "можете да се откажете без разходи. Този имейл не е потвърждение на поръчката.\n\n"
-        "Плащането е с наложен платеж при доставка с куриер или на място при взимане от академията. "
+        "Плащане: при доставка с куриер — с наложен платеж чрез пощенски паричен превод (ППП) или "
+        "предварително по банков път; при взимане от академията — предварително по банков път. "
+        "Не приемаме плащане в брой и с карта. За всяка покупка издаваме фактура. "
         "Цените са крайни. Сдружението не е регистрирано по ЗДДС и ДДС не се начислява.\n\n"
         + personal_note +
         f"Общи условия за онлайн магазин: {_site_url('/shop-terms.html')}\n"
-        f"Формуляр за отказ от договор: {_site_url('/withdrawal-form.html')}\n\n"
+        f"Отказ от договор онлайн: {_site_url('/withdrawal.html')}\n"
+        f"Формуляр за отказ от договор (за печат): {_site_url('/withdrawal-form.html')}\n"
+        "Условията и формулярът са приложени и като файлове към този имейл — запазете ги.\n\n"
         "Благодарим Ви!\n"
         "Футболна Академия Герман\n"
         "info@fa-german.eu | +359 887 314 158\n"
@@ -285,13 +291,75 @@ def build_coach_email(order):
         "Артикули:\n" + "\n".join(_item_line(i) for i in order.items) + "\n\n"
         f"Сума за артикулите: {format_eur(order.total_cents)} € (без доставката)\n\n"
         "Свържете се с клиента по телефона и потвърдете: артикулите (прочетете името и номера при "
-        "персонализация), начина на получаване, цената на доставката и крайната сума.\n\n"
-        "След разговора отговорете на този имейл с всички тези данни и крайната сума, и помолете "
-        "клиента да отговори „Приемам“. Договорът е сключен едва след писмения му отговор. Не "
-        "изпращайте и не изработвайте нищо преди него.\n"
-        "(Можете да отговорите директно на този имейл — отговорът отива при клиента.)\n"
+        "персонализация), начина на получаване, цената на доставката, начина на плащане и крайната "
+        "сума. Поискайте и адрес за фактурата.\n\n"
+        "Плащане: куриер — ППП (пощенски паричен превод) или банков превод; взимане от академията — "
+        "само банков превод предварително. НЕ приемайте пари в брой: за тях трябва касов апарат.\n\n"
+        "След разговора отговорете на този имейл (отговорът отива при клиента). Готов текст, "
+        "попълнете местата в скоби:\n"
+        "----------------------------------------\n"
+        f"Здравейте {order.customer_name},\n\n"
+        f"Предложение по заявка № {order.number}:\n"
+        + "\n".join(_item_line(i) for i in order.items) + "\n"
+        "Доставка: [начин, куриер, цена]\n"
+        "Крайна сума за плащане: [сума] €\n"
+        "Плащане: [ППП при получаване / банков превод по IBAN …, основание: номера на заявката]\n"
+        "Срок: [до 3 работни дни, с име/номер до 5 работни дни]\n\n"
+        "Ако приемате предложението със задължение за плащане и Общите условия, отговорете „Приемам“.\n"
+        f"Общи условия: {_site_url('/shop-terms.html')}\n"
+        f"Право на отказ до 14 дни (не важи за артикули с име/номер): {_site_url('/withdrawal.html')}\n"
+        "----------------------------------------\n\n"
+        "Договорът е сключен едва след писмения отговор на клиента. Не изпращайте и не изработвайте "
+        "нищо преди него. Към всяка продажба издайте фактура.\n"
     )
     return subject, body
+
+
+class _LegalText(HTMLParser):
+    """Правна страница -> чист текст (само съдържанието на .article-body)."""
+
+    BLOCKS = {"p", "li", "h2", "h3", "br", "div", "b"}
+
+    def __init__(self):
+        super().__init__()
+        self.depth, self.out = 0, []
+
+    def handle_starttag(self, tag, attrs):
+        if self.depth == 0:
+            self.depth = int(tag == "div" and "article-body" in (dict(attrs).get("class") or "").split())
+            return
+        if tag == "div":
+            self.depth += 1
+        if tag in self.BLOCKS:
+            self.out.append("\n\n" if tag in ("h2", "h3") else "\n  • " if tag == "li" else "\n")
+
+    def handle_endtag(self, tag):
+        if self.depth and tag == "div":
+            self.depth -= 1
+
+    def handle_data(self, data):
+        if self.depth:
+            self.out.append(re.sub(r"\s+", " ", data))
+
+
+def _legal_text(filename):
+    parser = _LegalText()
+    parser.feed((Path(current_app.config["FRONTEND_DIR"]) / filename).read_text(encoding="utf-8"))
+    lines = [l.rstrip() for l in "".join(parser.out).splitlines()]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip() + "\n"
+
+
+def legal_attachments():
+    """Условията и формулярът за отказ като файлове: законът иска траен носител, не само линк."""
+    try:
+        return [
+            (f"Obshti-uslovia-magazin-{SHOP_TERMS_VERSION}.txt",
+             f"Общи условия за онлайн магазин, версия {SHOP_TERMS_VERSION}\n\n" + _legal_text("shop-terms.html")),
+            ("Formulyar-za-otkaz.txt", "Формуляр за отказ от договор\n\n" + _legal_text("withdrawal-form.html")),
+        ]
+    except OSError:
+        current_app.logger.exception("Правните текстове не могат да се прочетат за прикачване.")
+        return []
 
 
 def _coach_address():
@@ -299,12 +367,12 @@ def _coach_address():
     return cfg.get("SHOP_ORDER_EMAIL") or cfg.get("MAIL_REPLY_TO") or cfg.get("MAIL_FROM") or cfg.get("MAIL_USERNAME")
 
 
-def _attempt(order, to_addr, subject_body, reply_to=None):
+def _attempt(order, to_addr, subject_body, reply_to=None, attachments=()):
     if not to_addr:
         current_app.logger.error("Поръчка %s: няма получател за имейла (SHOP_ORDER_EMAIL).", order.number)
         return False
     try:
-        send_email(to_addr, *subject_body, reply_to=reply_to)
+        send_email(to_addr, *subject_body, reply_to=reply_to, attachments=attachments)
         return True
     except MailError as exc:
         current_app.logger.error("Поръчка %s: имейлът до %s не е изпратен: %s", order.number, to_addr, exc)
@@ -318,7 +386,7 @@ def send_coach_email(order):
 
 
 def send_customer_email(order):
-    order.customer_notified = _attempt(order, order.email, build_customer_email(order))
+    order.customer_notified = _attempt(order, order.email, build_customer_email(order), attachments=legal_attachments())
     db.session.commit()
     return order.customer_notified
 
