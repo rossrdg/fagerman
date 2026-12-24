@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Отказ от договор | Футболна Академия Герман</title>
+  <meta name="description" content="Онлайн отказ от покупка в онлайн магазина на Футболна Академия Герман.">
+  <meta name="theme-color" content="#07110D">
+  <link rel="canonical" href="https://fa-german.eu/withdrawal.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/news.css">
+  <link rel="stylesheet" href="/shop.css">
+  <style>
+    .legal-meta{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 28px}
+    .wd-card{scroll-margin-top:90px;outline:none;margin:1.4em 0;padding:24px;border:1px solid var(--line);border-radius:14px}
+    .wd-card h2{margin:0 0 16px;font-size:22px}
+    .wd-card dl{margin:0 0 20px;font-size:16px}
+    .wd-card dt{font-weight:700;margin-top:12px}
+    .wd-card dd{margin:2px 0 0;overflow-wrap:anywhere}
+    .wd-card .btn-outline{border:1px solid #9aa5a0;color:#132019;background:#fff}
+    .wd-buttons{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+    [hidden]{display:none!important}
+    @media print{.site-header,.footer,.wd-buttons,.wd-intro{display:none!important}}
+  </style>
+</head>
+<body class="article-page">
+  <header class="site-header scrolled">
+    <div class="container nav-wrap">
+      <a class="brand" href="/" aria-label="Футболна Академия Герман">
+        <img src="/assets/cropped-logo-german-scaled-1.png" alt="Футболна Академия Герман" width="60" height="60">
+      </a>
+      <nav class="article-nav" aria-label="Навигация"><a href="/shop-terms.html">← Условия на магазина</a></nav>
+      <a class="btn btn-primary nav-cta" href="/shop">Магазин <span>↗</span></a>
+    </div>
+  </header>
+
+  <main class="article-main">
+    <article class="article container">
+      <header class="article-head">
+        <div class="eyebrow green">ОНЛАЙН МАГАЗИН</div>
+        <h1>Откажете се от договора тук</h1>
+      </header>
+      <div class="article-body">
+        <div class="wd-intro">
+          <p>Можете да се откажете от покупка от магазина до 14 дни от получаването на стоката, без да посочвате причина. Веднага ще получите потвърждение по имейл.</p>
+          <p>Правото на отказ не се прилага за артикули с име и/или номер по поръчка. При дефект пишете на <a href="mailto:info@fa-german.eu">info@fa-german.eu</a>. Подробности: <a href="/shop-terms.html">Общи условия, т. 7</a>.</p>
+          <noscript><p><strong>Формата работи с включен JavaScript.</strong> Можете да изпратите отказа и на info@fa-german.eu или с <a href="/withdrawal-form.html">формуляра за печат</a>.</p></noscript>
+        </div>
+
+        <form class="wd-card" id="wdForm" novalidate>
+          <h2>Стъпка 1 от 2: данни за отказа</h2>
+          <div class="of-field"><label for="wd-name">Имена *</label>
+            <input id="wd-name" name="name" autocomplete="name" maxlength="100" aria-describedby="e-name">
+            <div class="of-error" id="e-name" data-error-for="name" role="alert"></div></div>
+          <div class="of-field"><label for="wd-contract">Номер на заявката *</label>
+            <input id="wd-contract" name="contract" maxlength="200" placeholder="напр. 241226-001" aria-describedby="e-contract">
+            <div class="of-hint">Номерът е в имейла за заявката. Ако не го намирате, опишете поръчката: какво и кога сте поръчали.</div>
+            <div class="of-error" id="e-contract" data-error-for="contract" role="alert"></div></div>
+          <div class="of-field"><label for="wd-email">Имейл за потвърждението *</label>
+            <input id="wd-email" name="email" type="email" autocomplete="email" maxlength="150" aria-describedby="e-email">
+            <div class="of-error" id="e-email" data-error-for="email" role="alert"></div></div>
+          <div class="of-field"><label for="wd-items">Артикули, от които се отказвате</label>
+            <textarea id="wd-items" name="items" rows="2" maxlength="500" aria-describedby="e-items"></textarea>
+            <div class="of-hint">По желание. Оставете празно, ако се отказвате от цялата поръчка.</div>
+            <div class="of-error" id="e-items" data-error-for="items" role="alert"></div></div>
+          <div class="of-trap" aria-hidden="true"><label>Не попълвайте това поле<input id="wd-website" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <p class="of-hint">Данните се използват само за обработване на отказа. Вижте <a href="/privacy.html">Политиката за поверителност</a>.</p>
+          <div class="wd-buttons"><button class="btn btn-primary" type="submit">Продължи</button></div>
+        </form>
+
+        <section class="wd-card" id="wdReview" tabindex="-1" hidden>
+          <h2>Стъпка 2 от 2: потвърждение</h2>
+          <p>С настоящото уведомявам, че се отказвам от сключения от мен договор за покупка.</p>
+          <dl id="wdSummary"></dl>
+          <div class="of-error of-general" id="wdError" role="alert"></div>
+          <div class="wd-buttons">
+            <button class="btn btn-primary" id="wdConfirm" type="button">Потвърждавам отказа</button>
+            <button class="btn btn-outline" id="wdBack" type="button">Назад</button>
+          </div>
+        </section>
+
+        <section class="wd-card" id="wdDone" tabindex="-1" hidden>
+          <h2>Отказът е получен</h2>
+          <p>Подаден на <strong id="wdTime"></strong></p>
+          <dl id="wdDoneSummary"></dl>
+          <p id="wdMail"></p>
+          <div class="wd-buttons"><button class="btn btn-outline" type="button" id="wdPrint">Разпечатай</button></div>
+        </section>
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-bottom" style="margin-top:0;border-top:0;padding-top:0">
+      <span>© 2026 Футболна Академия Герман. Всички права запазени.</span>
+      <span><a href="/privacy.html">Поверителност</a> · <a href="/terms.html">Условия за ползване</a> · <a href="/shop-terms.html">Условия на магазина</a> · <a href="/withdrawal.html">Отказ от договор</a> · <a href="/">Начало</a></span>
+    </div>
+  </footer>
+  <script src="/withdrawal.js"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@
 Публично: GET /shop                 магазинът (артикули, избор на размер, количка в браузъра)
           GET /privacy              пренасочва към /privacy.html (политиката за поверителност)
           POST /api/shop/orders     изпращане на поръчка (записва се + два имейла: до клиента и до главния треньор)
+          POST /api/shop/withdrawals  онлайн отказ от договор (записва се + потвърждение до клиента)
 
 Админ — поръчки:
         GET    /api/admin/shop/orders?status=&q=      списък (най-новите първи) + брой по статуси
@@ -16,6 +17,9 @@
         PATCH  /api/admin/shop/orders/<id>            {"status": ..., "admin_note": ...}
         POST   /api/admin/shop/orders/<id>/resend     {"to": "coach" | "customer"} — повторно изпращане на имейл
         DELETE /api/admin/shop/orders/<id>            главен админ и главен треньор (изтрива личните данни)
+        GET    /api/admin/shop/withdrawals            подадените откази (необработените първи)
+        PATCH  /api/admin/shop/withdrawals/<id>       {"handled": true | false}
+        POST   /api/admin/shop/withdrawals/<id>/resend  повторно потвърждение до клиента
 
 Админ — отчети (период по софийско време, дати във вид 2026-11-05; празно = без ограничение):
         GET    /api/admin/shop/reports/stats?from=&to=&scope=confirmed|all   оборот и най-продавани артикули
@@ -31,9 +35,11 @@ from app import db
 from app.auth import check_admin, current_user
 from app.models import (
     ADULT_SIZES, CHILD_SIZES, DEFAULT_PERSONALIZATION_FEE_CENTS, ONE_SIZE_LABEL, ORDER_NEW, ORDER_STATUSES, Order, Product,
+    ShopWithdrawal, utcnow,
 )
 from app.routes.news import DEFAULT_SHARE_IMAGE, _absolute
 from app import shop_reports as reports
+from app import shop_withdrawals as withdrawals
 from app.shop_orders import (
     create_order, notify, rate_limited, send_coach_email, send_customer_email, validate_order,
 )
@@ -112,6 +118,26 @@ def submit_order():
     except Exception:  # пощата никога не бива да губи вече записаната поръчка
         current_app.logger.exception("Поръчка %s: грешка при изпращане на имейлите.", order.number)
     return jsonify({"ok": True, "order": {"number": order.number, "total": order.total_cents / 100}}), 201
+
+
+@shop_api_bp.post("/shop/withdrawals")
+def submit_withdrawal():
+    """Онлайн отказ от договор: записва часа и праща потвърждение на купувача."""
+    payload = request.get_json(silent=True)
+    if isinstance(payload, dict) and payload.get("website"):
+        return jsonify({"ok": True}), 201  # бот
+    data, errors = withdrawals.validate_withdrawal(payload)
+    if errors:
+        return jsonify({"ok": False, "errors": errors}), 400
+    if rate_limited(f"withdrawal:{request.remote_addr or '?'}"):
+        return _error("Твърде много опити. Опитайте след няколко минути или пишете на info@fa-german.eu.", 429)
+    row = withdrawals.create_withdrawal(data)
+    try:
+        withdrawals.notify(row)
+    except Exception:  # отказът вече е записан и важи, дори пощата да не работи
+        withdrawals.log_failure(row)
+    return jsonify({"ok": True, "submitted": withdrawals.submitted_text(row),
+                    "emailed": row.customer_notified is True}), 201
 
 
 def _ordered():
@@ -286,9 +312,41 @@ def delete_order(order_id):
     if order is None:
         return _error("Поръчката не е намерена.", 404)
     current_app.logger.info("Поръчка %s изтрита от %s.", order.number, user.username)
+    withdrawals.delete_for_order(order.id)
     db.session.delete(order)
     db.session.commit()
     return jsonify({"ok": True, "counts": _status_counts()})
+
+
+# -------------------------------------------------------------- откази ---
+@admin_shop_bp.get("/admin/shop/withdrawals")
+def list_withdrawals():
+    rows = ShopWithdrawal.query.order_by(
+        ShopWithdrawal.handled_at.isnot(None), ShopWithdrawal.created_at.desc()).limit(100).all()
+    return jsonify({"ok": True, "withdrawals": [r.to_dict() for r in rows]})
+
+
+@admin_shop_bp.patch("/admin/shop/withdrawals/<int:row_id>")
+def update_withdrawal(row_id):
+    row = db.session.get(ShopWithdrawal, row_id)
+    if row is None:
+        return _error("Отказът не е намерен.", 404)
+    handled = (request.get_json(silent=True) or {}).get("handled")
+    if not isinstance(handled, bool):
+        return _error("Невалидна заявка.")
+    row.handled_at = utcnow() if handled else None
+    db.session.commit()
+    return jsonify({"ok": True, "withdrawal": row.to_dict()})
+
+
+@admin_shop_bp.post("/admin/shop/withdrawals/<int:row_id>/resend")
+def resend_withdrawal(row_id):
+    row = db.session.get(ShopWithdrawal, row_id)
+    if row is None:
+        return _error("Отказът не е намерен.", 404)
+    if not withdrawals.send_customer_email(row):
+        return _error("Имейлът пак не можа да бъде изпратен. Проверете настройките на пощата.", 502)
+    return jsonify({"ok": True, "withdrawal": row.to_dict()})
 
 
 # ------------------------------------------------------------- отчети ---
@@ -397,7 +455,9 @@ def purge_orders():
     cutoff, old = reports.old_orders(months)
     if len(old) != data["expected"]:
         return _error(f"Броят на старите поръчки се промени ({len(old)}). Прегледайте отново, преди да изтриете.", 409)
+    withdrawals.delete_before(reports.local_day_start_utc(cutoff))
     for order in old:
+        withdrawals.delete_for_order(order.id)
         db.session.delete(order)
     db.session.commit()
     current_app.logger.warning("Изтрити %d поръчки, по-стари от %s (%d месеца), от %s.", len(old), cutoff, months, _who())

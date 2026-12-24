@@ -242,7 +242,7 @@ function buildCard(o) {
   const ta = document.createElement('textarea');
   ta.value = o.admin_note || '';
   ta.maxLength = 2000;
-  ta.placeholder = 'напр. звънях, плащане в брой при вземане…';
+  ta.placeholder = 'напр. звънях, банков превод, фактура №…';
   note.appendChild(ta);
   const actions = el('div', 'order-note-actions');
   const save = el('button', 'btn btn-primary btn-sm', 'Запази бележката');
@@ -306,6 +306,46 @@ async function load() {
   }
 }
 
+// ------------------------------------------------- откази от договор ---
+async function loadWithdrawals() {
+  const box = $('#withdrawals');
+  const { res, data } = await api('/api/admin/shop/withdrawals').catch(() => ({ res: { ok: false }, data: {} }));
+  if (!res.ok) { flash('Отказите от договор не се заредиха.', true); return; }
+  box.textContent = '';
+  box.hidden = !data.withdrawals.length;
+  if (box.hidden) return;
+  const waiting = data.withdrawals.filter(w => !w.handled_at).length;
+  box.open = waiting > 0;
+  box.appendChild(el('summary', '', `Откази от договор: ${waiting} за обработка, общо ${data.withdrawals.length}`));
+  data.withdrawals.forEach(w => {
+    const row = el('div', 'wd-row' + (w.handled_at ? ' done' : ''));
+    const text = el('div');
+    text.appendChild(el('strong', '', `${w.customer_name} · ${w.order_number ? '№ ' + w.order_number : w.contract + ' (няма съвпадаща поръчка)'}`));
+    text.appendChild(el('span', '', `Подаден: ${fmtDate(w.created_at)} · ${w.email}`));
+    text.appendChild(el('span', '', 'Артикули: ' + (w.items || 'цялата поръчка')));
+    if (w.customer_notified !== true) text.appendChild(el('span', 'bad', 'Потвърждението до клиента НЕ е изпратено. Срок: до края на работния ден.'));
+    row.appendChild(text);
+    const act = async (path, method, body, done) => {
+      const r = await api(`/api/admin/shop/withdrawals/${w.id}${path}`, { method, body: JSON.stringify(body) });
+      flash(r.res.ok ? done : (r.data.error || 'Не е записано.'), !r.res.ok);
+      loadWithdrawals();
+    };
+    const actions = el('div', 'wd-actions');
+    if (w.customer_notified !== true) {
+      const again = el('button', 'btn btn-outline btn-sm', 'Изпрати потвърждение');
+      again.type = 'button';
+      again.addEventListener('click', () => { again.disabled = true; act('/resend', 'POST', {}, 'Потвърждението е изпратено.'); });
+      actions.appendChild(again);
+    }
+    const b = el('button', 'btn btn-outline btn-sm', w.handled_at ? 'Върни за обработка' : 'Обработен');
+    b.type = 'button';
+    b.addEventListener('click', () => { b.disabled = true; act('', 'PATCH', { handled: !w.handled_at }, 'Записано.'); });
+    actions.appendChild(b);
+    row.appendChild(actions);
+    box.appendChild(row);
+  });
+}
+
 let searchTimer = null;
 $('#search').addEventListener('input', (e) => {
   clearTimeout(searchTimer);
@@ -313,3 +353,4 @@ $('#search').addEventListener('input', (e) => {
 });
 
 load();
+loadWithdrawals();

@@ -573,6 +573,39 @@ class OrderItem(db.Model):
     def line_total_cents(self):
         return (self.unit_price_cents + self.personalization_fee_cents) * self.qty
 
+
+class ShopWithdrawal(db.Model):
+    """Отказ от договор, подаден онлайн от купувача (чл. 52а ЗЗП)."""
+
+    __tablename__ = "shop_withdrawals"
+
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("orders.id", ondelete="CASCADE"), nullable=True, index=True)
+    customer_name = db.Column(db.String(100), nullable=False)
+    contract_ref = db.Column(db.String(200), nullable=False)  # каквото е написал купувачът
+    email = db.Column(db.String(150), nullable=False)
+    items = db.Column(db.String(500), nullable=False, default="", server_default="")  # "" = цялата поръчка
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)   # моментът на отказа (UTC)
+    customer_notified = db.Column(db.Boolean, nullable=True)
+    coach_notified = db.Column(db.Boolean, nullable=True)
+    handled_at = db.Column(db.DateTime, nullable=True)
+
+    order = db.relationship("Order")
+
+    @property
+    def number(self):
+        return f"отказ-{self.id}"
+
+    def to_dict(self):
+        return {
+            "id": self.id, "order_number": self.order.number if self.order else None,
+            "customer_name": self.customer_name, "contract": self.contract_ref, "email": self.email,
+            "items": self.items, "created_at": self.created_at.isoformat(),
+            "customer_notified": self.customer_notified, "coach_notified": self.coach_notified,
+            "handled_at": self.handled_at.isoformat() if self.handled_at else None,
+        }
+
+
 # ------------------------------------------------- футболисти и родители ---
 PLAYER_ACTIVE = "active"    # тренира
 PLAYER_PAUSED = "paused"    # в пауза

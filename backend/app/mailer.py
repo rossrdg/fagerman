@@ -37,9 +37,10 @@ def build_trial_training_email(registration):
     return subject, body
 
 
-def send_email(to_addr, subject, body, reply_to=None):
+def send_email(to_addr, subject, body, reply_to=None, attachments=()):
     """Sends a plain-text email. Returns True if really sent, False in dry-run
-    mode (no MAIL_SERVER configured). Raises MailError on SMTP problems."""
+    mode (no MAIL_SERVER configured). Raises MailError on SMTP problems.
+    attachments: (filename, text) pairs, sent as UTF-8 .txt files."""
     cfg = current_app.config
     server = cfg.get("MAIL_SERVER")
 
@@ -65,6 +66,9 @@ def send_email(to_addr, subject, body, reply_to=None):
     elif cfg.get("MAIL_REPLY_TO"):
         msg["Reply-To"] = cfg["MAIL_REPLY_TO"]
     msg.set_content(body, charset="utf-8")
+    for filename, text in attachments:
+        # BOM: Notepad и телефоните разпознават кирилицата сигурно
+        msg.add_attachment(text.encode("utf-8-sig"), maintype="text", subtype="plain", filename=filename)
 
     port = cfg["MAIL_PORT"]
     try:

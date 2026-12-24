@@ -107,3 +107,12 @@
 .rp-purge-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 @media(max-width:900px){.rp-stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:520px){.rp-stats{grid-template-columns:1fr}.rp-top .bar-col{display:none}}
+
+/* Откази от договор в „Поръчки“ */
+.wd-box{margin:6px 0 18px;padding:14px 18px;background:#fff;border:1px solid #efd3cf;border-radius:14px}
+.wd-box summary{cursor:pointer;font-weight:800;font-size:14px}
+.wd-row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #edf1ee;margin-top:12px}
+.wd-row span{display:block;font-size:13px;color:#4a5a52;margin-top:2px;overflow-wrap:anywhere}
+.wd-row .bad{color:#c0392b;font-weight:700}
+.wd-row.done{opacity:.6}
+.wd-actions{display:flex;gap:8px;flex-wrap:wrap}
